@@ -29,7 +29,7 @@ impl Recovery {
             Page::Auth if self.disk_locked => (
                 "lock-keyhole",
                 crate::i18n::label("Unlock encrypted disk"),
-                crate::i18n::label("The installation is still locked"),
+                crate::i18n::label("The disk wasn't unlocked during startup"),
             ),
             Page::Auth => (
                 "lock-keyhole",
@@ -439,14 +439,14 @@ impl Recovery {
                     let (field_label, placeholder, explanation) = if self.has_recovery_key {
                         (
                             "Disk passphrase or recovery key",
-                            "Enter your disk passphrase or saved recovery key",
-                            "The installation stays locked after failed unlock attempts. Enter your disk passphrase or saved recovery key to unlock it.",
+                            "Enter your disk passphrase or recovery key",
+                            "Recovery tools need the disk unlocked. If you've forgotten the passphrase, use your recovery key.",
                         )
                     } else {
                         (
                             "Disk passphrase",
                             "Enter your disk passphrase",
-                            "The installation stays locked after failed unlock attempts. Without a recovery key, reinstalling enzimOS is the only way to regain access to the disk.",
+                            "Recovery tools need the disk unlocked. This installation has no recovery key, so only the disk passphrase can unlock it.",
                         )
                     };
                     body = body
@@ -504,7 +504,7 @@ impl Recovery {
                         .push(note(
                             "info",
                             crate::i18n::label(
-                                "The disk passphrase or saved recovery key unlocks storage. This password authorizes recovery tools.",
+                                "The disk passphrase or recovery key unlocks the disk. Your administrator password opens the recovery tools.",
                             ),
                         ));
                     if self.accounts.is_empty() {
@@ -586,7 +586,7 @@ impl Recovery {
                         body = body.push(note(
                             "triangle-alert",
                             crate::i18n::label(
-                                "A previous recovery attempt did not finish cleanly. Use command-line recovery to inspect its state before updating.",
+                                "A previous restore can't be confirmed here, so updates stay paused. Open the recovery terminal to check it.",
                             ),
                         ));
                     }

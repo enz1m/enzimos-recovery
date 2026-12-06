@@ -79,9 +79,9 @@ impl Recovery {
         }
         if blocked_activation {
             list = list.push(
-                enz_banner(crate::i18n::label("Previous recovery needs review"))
+                enz_banner(crate::i18n::label("Restore didn't finish"))
                     .body(crate::i18n::label(
-                        "A previous recovery attempt did not finish cleanly. Use command-line recovery to inspect its state before updating.",
+                        "A previous restore can't be confirmed here, so updates stay paused. Open the recovery terminal to check it.",
                     ))
                     .tone(BannerTone::Warning)
                     .into_element(),
@@ -100,7 +100,7 @@ impl Recovery {
         } else if self.state["live_updates"] == true {
             list = list.push(
                 enz_text(crate::i18n::label(
-                    "Restore points are created automatically before updates. Manage them in Settings > System updates.",
+                    "Restore points are saved automatically before each update. Manage them in Settings › Updates.",
                 ))
                 .size(TextSize::Caption)
                 .tone(TextTone::Muted),
