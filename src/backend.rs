@@ -37,7 +37,10 @@ fn preview_result(request: &Value) -> Result<Value, String> {
 fn preview(request: &Value) -> Value {
     match request["action"].as_str().unwrap_or("") {
         "accounts" => {
-            json!({"accounts":[{"name":"admin","label":crate::i18n::label("Administrator")}]})
+            json!({"accounts":[{"name":"admin","label":crate::i18n::label("Administrator")}],"disk_locked":false,"has_recovery_key":false})
+        }
+        "unlock" => {
+            json!({"unlocked":true,"accounts":[{"name":"admin","label":crate::i18n::label("Administrator")}],"disk_locked":false,"has_recovery_key":false})
         }
         "authenticate" => json!({"authenticated_user":"admin"}),
         "inspect" => {

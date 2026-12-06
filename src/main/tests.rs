@@ -66,3 +66,37 @@ fn preview_never_reboots() {
     let _ = s.update(Msg::DismissNotice);
     assert!(s.error.is_empty() && s.notice.is_empty());
 }
+#[test]
+fn locked_disk_prompts_for_unlock_and_clears_secret_after_success() {
+    let event = unlock_passphrase_message("secret-recovery-key".into());
+    assert!(!format!("{event:?}").contains("secret-recovery-key"));
+    let (mut s, _) = Recovery::new(true);
+    let _ = s.update(Msg::Backend(backend::Event::Done(
+        "accounts".into(),
+        Ok(json!({
+            "accounts": [],
+            "disk_locked": true,
+            "has_recovery_key": true,
+        })),
+    )));
+    assert!(s.disk_locked && s.has_recovery_key && s.accounts.is_empty());
+    let _ = s.update(Msg::Go(Page::Snapshots));
+    assert_eq!(s.page, Page::Auth);
+    assert_eq!(s.heading().1, crate::i18n::label("Unlock encrypted disk"));
+    let _ = s.update(event);
+    assert_eq!(s.unlock_passphrase.as_str(), "secret-recovery-key");
+    let _ = s.update(Msg::UnlockDisk);
+    assert!(s.busy && s.action == "unlock");
+    let _ = s.update(Msg::Backend(backend::Event::Done(
+        "unlock".into(),
+        Ok(json!({
+            "unlocked": true,
+            "accounts": [{"name": "alice", "label": "Alice"}],
+            "disk_locked": false,
+            "has_recovery_key": false,
+        })),
+    )));
+    assert!(!s.disk_locked && s.unlock_passphrase.is_empty());
+    assert_eq!(s.user, "alice");
+    assert_eq!(s.heading().1, crate::i18n::label("Unlock recovery tools"));
+}

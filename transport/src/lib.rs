@@ -47,6 +47,17 @@ pub fn frame(request: &Value, user: &str, password: &str) -> Result<Zeroizing<Ve
     if request["action"] == "accounts" {
         json::fields(request, "action")?;
         serde_json::to_writer(&mut output, request)?;
+    } else if request["action"] == "unlock" {
+        json::fields(request, "action")?;
+        require(
+            !password.is_empty()
+                && password.len() <= 4096
+                && !password.contains(['\n', '\r', '\0']),
+            "disk passphrase refused",
+        )?;
+        output.write_all(b"{\"action\":\"unlock\",\"passphrase\":")?;
+        serde_json::to_writer(&mut output, password)?;
+        output.write_all(b"}")?;
     } else {
         require(
             !user.is_empty()

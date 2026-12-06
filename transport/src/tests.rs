@@ -27,6 +27,13 @@ fn password_frame_serializes_directly_into_one_bounded_private_buffer() {
     );
     assert!(frame(&request, "-foreign", "fixture").is_err());
     assert!(frame(&request, "admin", "bad\npassword").is_err());
+    let unlock = frame(&json!({"action":"unlock"}), "", "disk-recovery-key").unwrap();
+    let unlock_value: serde_json::Value = serde_json::from_slice(&unlock).unwrap();
+    assert_eq!(unlock_value["action"], "unlock");
+    assert_eq!(unlock_value["passphrase"], "disk-recovery-key");
+    assert!(frame(&json!({"action":"unlock"}), "", "").is_err());
+    assert!(frame(&json!({"action":"unlock"}), "", "bad\nkey").is_err());
+    assert!(frame(&json!({"action":"unlock","extra":1}), "", "ok").is_err());
 }
 #[tokio::test]
 async fn actual_owned_pipe_refuses_duplicate_and_truncated_responses() {

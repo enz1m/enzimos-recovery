@@ -49,13 +49,19 @@ impl std::fmt::Debug for PrivatePassword {
 fn password_message(value: String) -> Msg {
     Msg::Password(PrivatePassword(Zeroizing::new(value)))
 }
+fn unlock_passphrase_message(value: String) -> Msg {
+    Msg::UnlockPassphrase(PrivatePassword(Zeroizing::new(value)))
+}
 #[derive(Debug, Clone)]
 enum Msg {
     Manager(manager::Event),
     Password(PrivatePassword),
+    UnlockPassphrase(PrivatePassword),
     User(String),
     Reveal,
+    UnlockReveal,
     Authenticate,
+    UnlockDisk,
     Go(Page),
     Back,
     ChooseSnapshot(usize),
@@ -104,8 +110,12 @@ struct Recovery {
     pending_confirmation: bool,
     dark: bool,
     revealed: bool,
+    unlock_revealed: bool,
+    disk_locked: bool,
+    has_recovery_key: bool,
     demo: bool,
     password: Zeroizing<String>,
+    unlock_passphrase: Zeroizing<String>,
     user: String,
     accounts: Vec<Value>,
     authenticated: bool,
@@ -249,14 +259,13 @@ impl Recovery {
         }
         let (tx, rx) = tokio::sync::oneshot::channel();
         self.cancel = Some(tx);
+        let (user, secret) = if self.action == "unlock" {
+            (String::new(), self.unlock_passphrase.clone())
+        } else {
+            (self.user.clone(), self.password.clone())
+        };
         Task::run(
-            backend::run(
-                request,
-                self.user.clone(),
-                self.password.clone(),
-                self.demo,
-                rx,
-            ),
+            backend::run(request, user, secret, self.demo, rx),
             Msg::Backend,
         )
     }
@@ -275,7 +284,11 @@ impl Recovery {
         if !self.authenticated && matches!(page, Page::Files | Page::Snapshots | Page::Logs) {
             self.after_auth = page;
             self.page = Page::Auth;
-            return iced::widget::operation::focus("recovery-admin-password");
+            return iced::widget::operation::focus(if self.disk_locked {
+                "recovery-disk-passphrase"
+            } else {
+                "recovery-admin-password"
+            });
         }
         self.page = page;
         if page == Page::Files {
@@ -356,6 +369,7 @@ impl Recovery {
                 }
             }
             Msg::Password(v) => self.password = v.0,
+            Msg::UnlockPassphrase(v) => self.unlock_passphrase = v.0,
             Msg::User(v) => {
                 if self.user != v {
                     self.password.zeroize();
@@ -366,9 +380,15 @@ impl Recovery {
                 self.user = v;
             }
             Msg::Reveal => self.revealed = !self.revealed,
+            Msg::UnlockReveal => self.unlock_revealed = !self.unlock_revealed,
             Msg::Authenticate => {
                 if !self.busy && !self.password.is_empty() && !self.user.is_empty() {
                     return self.call(json!({"action":"authenticate"}));
+                }
+            }
+            Msg::UnlockDisk => {
+                if !self.busy && self.disk_locked && !self.unlock_passphrase.is_empty() {
+                    return self.call(json!({"action":"unlock"}));
                 }
             }
             Msg::Backup(message) => {
@@ -545,6 +565,9 @@ impl Recovery {
                         if action == "authenticate" {
                             return iced::widget::operation::focus("recovery-admin-password");
                         }
+                        if action == "unlock" {
+                            return iced::widget::operation::focus("recovery-disk-passphrase");
+                        }
                         self.refresh_views();
                         if action == "files_copy" {
                             self.plan = Value::Null;
@@ -557,6 +580,8 @@ impl Recovery {
                                 return self.manager_done(&action, v);
                             }
                             "accounts" => {
+                                self.disk_locked = v["disk_locked"] == true;
+                                self.has_recovery_key = v["has_recovery_key"] == true;
                                 self.accounts =
                                     v["accounts"].as_array().cloned().unwrap_or_default();
                                 if let Some(a) = self.accounts.first() {
@@ -565,6 +590,22 @@ impl Recovery {
                                 if self.open_snapshots {
                                     self.open_snapshots = false;
                                     return self.enter(Page::Snapshots);
+                                }
+                            }
+                            "unlock" => {
+                                self.unlock_passphrase.zeroize();
+                                self.unlock_revealed = false;
+                                self.disk_locked = v["disk_locked"] == true;
+                                self.has_recovery_key = v["has_recovery_key"] == true;
+                                self.accounts =
+                                    v["accounts"].as_array().cloned().unwrap_or_default();
+                                if let Some(a) = self.accounts.first() {
+                                    self.user = a["name"].as_str().unwrap_or("").into();
+                                }
+                                if !self.disk_locked && self.page == Page::Auth {
+                                    return iced::widget::operation::focus(
+                                        "recovery-admin-password",
+                                    );
                                 }
                             }
                             "snapshot_create" => {

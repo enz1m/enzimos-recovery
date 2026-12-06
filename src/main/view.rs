@@ -26,6 +26,11 @@ impl Recovery {
                 crate::i18n::label("System Recovery"),
                 crate::i18n::label("Choose what you need to do"),
             ),
+            Page::Auth if self.disk_locked => (
+                "lock-keyhole",
+                crate::i18n::label("Unlock encrypted disk"),
+                crate::i18n::label("The installation is still locked"),
+            ),
             Page::Auth => (
                 "lock-keyhole",
                 crate::i18n::label("Unlock recovery tools"),
@@ -250,6 +255,16 @@ impl Recovery {
             );
         } else {
             let action = match self.page {
+                Page::Auth if self.disk_locked => Some((
+                    if self.busy && self.action == "unlock" {
+                        crate::i18n::label("Unlocking…")
+                    } else {
+                        crate::i18n::label("Unlock disk")
+                    },
+                    "lock-open",
+                    Msg::UnlockDisk,
+                    !self.unlock_passphrase.is_empty(),
+                )),
                 Page::Auth => Some((
                     crate::i18n::label("Unlock tools"),
                     "lock-open",
@@ -420,6 +435,37 @@ impl Recovery {
                         .height(Length::Shrink),
                     );
                 }
+                Page::Auth if self.disk_locked => {
+                    let (field_label, placeholder, explanation) = if self.has_recovery_key {
+                        (
+                            "Disk passphrase or recovery key",
+                            "Enter your disk passphrase or saved recovery key",
+                            "The installation stays locked after failed unlock attempts. Enter your disk passphrase or saved recovery key to unlock it.",
+                        )
+                    } else {
+                        (
+                            "Disk passphrase",
+                            "Enter your disk passphrase",
+                            "The installation stays locked after failed unlock attempts. Without a recovery key, reinstalling enzimOS is the only way to regain access to the disk.",
+                        )
+                    };
+                    body = body
+                        .push(
+                            enz_secure_field(
+                                &self.unlock_passphrase,
+                                unlock_passphrase_message,
+                                self.unlock_revealed,
+                                Msg::UnlockReveal,
+                            )
+                            .id("recovery-disk-passphrase".into())
+                            .label(crate::i18n::text(field_label))
+                            .placeholder(crate::i18n::text(placeholder))
+                            .on_submit(Msg::UnlockDisk)
+                            .enabled(!self.busy)
+                            .into_element(),
+                        )
+                        .push(note("triangle-alert", crate::i18n::label(explanation)));
+                }
                 Page::Auth => {
                     let mut users = column![].spacing(2);
                     for a in &self.accounts {
@@ -458,7 +504,7 @@ impl Recovery {
                         .push(note(
                             "info",
                             crate::i18n::label(
-                                "The disk passphrase unlocks storage. This password authorizes recovery tools.",
+                                "The disk passphrase or saved recovery key unlocks storage. This password authorizes recovery tools.",
                             ),
                         ));
                     if self.accounts.is_empty() {

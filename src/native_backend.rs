@@ -17,9 +17,14 @@ pub(crate) async fn run(
         .send_initial(&request, &user, password, false)
         .await
         .map_err(|e| e.to_string())?;
-    let mut replies = Replies::new(request["action"] == "accounts");
+    let direct = matches!(request["action"].as_str(), Some("accounts" | "unlock"));
+    let mut replies = Replies::new(direct);
     let deadline = tokio::time::Instant::now() + Duration::from_secs(86400);
-    let mut wait = Duration::from_secs(35);
+    let mut wait = Duration::from_secs(if request["action"] == "unlock" {
+        65
+    } else {
+        35
+    });
     let mut result = None;
     let mut failure = None;
     loop {
