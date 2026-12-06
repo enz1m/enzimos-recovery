@@ -199,3 +199,4 @@ app-unlock-encrypted-disk = Sblocca disco cifrato
 app-unlocking = Sblocco in corso…
 app-previous-recovery-needs-review = Il ripristino precedente richiede una verifica
 app-previous-recovery-attempt-did-not-finish-cleanly = Un tentativo di ripristino precedente non si è concluso correttamente. Usa il ripristino da riga di comando per verificarne lo stato prima di aggiornare.
+app-restore-points-managed-in-settings = I punti di ripristino vengono creati automaticamente prima degli aggiornamenti. Gestiscili in Impostazioni > Aggiornamenti di sistema.

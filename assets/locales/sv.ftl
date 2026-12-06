@@ -199,3 +199,4 @@ app-unlock-encrypted-disk = Lås upp krypterad disk
 app-unlocking = Låser upp…
 app-previous-recovery-needs-review = Tidigare återställning behöver granskas
 app-previous-recovery-attempt-did-not-finish-cleanly = Ett tidigare återställningsförsök avslutades inte korrekt. Använd kommandoradsåterställning för att kontrollera tillståndet innan du uppdaterar.
+app-restore-points-managed-in-settings = Återställningspunkter skapas automatiskt före uppdateringar. Hantera dem i Inställningar > Systemuppdateringar.

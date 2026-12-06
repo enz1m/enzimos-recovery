@@ -199,3 +199,4 @@ app-unlock-encrypted-disk = Desbloquear disco cifrado
 app-unlocking = Desbloqueando…
 app-previous-recovery-needs-review = La recuperación anterior requiere revisión
 app-previous-recovery-attempt-did-not-finish-cleanly = Un intento de recuperación anterior no terminó correctamente. Usa la recuperación por línea de comandos para inspeccionar su estado antes de actualizar.
+app-restore-points-managed-in-settings = Los puntos de restauración se crean automáticamente antes de las actualizaciones. Gestiónalos en Configuración > Actualizaciones del sistema.

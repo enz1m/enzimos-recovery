@@ -203,3 +203,4 @@ app-unlock-encrypted-disk = Odblokuj zaszyfrowany dysk
 app-unlocking = Odblokowywanie…
 app-previous-recovery-needs-review = Poprzednie odzyskiwanie wymaga sprawdzenia
 app-previous-recovery-attempt-did-not-finish-cleanly = Poprzednia próba odzyskiwania nie zakończyła się poprawnie. Przed aktualizacją sprawdź jej stan w trybie wiersza poleceń odzyskiwania.
+app-restore-points-managed-in-settings = Punkty przywracania są tworzone automatycznie przed aktualizacjami. Zarządzaj nimi w Ustawienia > Aktualizacje systemu.

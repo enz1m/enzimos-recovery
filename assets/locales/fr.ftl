@@ -199,3 +199,4 @@ app-unlock-encrypted-disk = Déverrouiller le disque chiffré
 app-unlocking = Déverrouillage…
 app-previous-recovery-needs-review = La récupération précédente doit être vérifiée
 app-previous-recovery-attempt-did-not-finish-cleanly = Une tentative de récupération précédente ne s’est pas terminée correctement. Utilisez la récupération en ligne de commande pour vérifier son état avant de mettre à jour.
+app-restore-points-managed-in-settings = Les points de restauration sont créés automatiquement avant les mises à jour. Gérez-les dans Paramètres > Mises à jour du système.

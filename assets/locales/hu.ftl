@@ -199,3 +199,4 @@ app-unlock-encrypted-disk = Titkosított lemez feloldása
 app-unlocking = Feloldás…
 app-previous-recovery-needs-review = Az előző helyreállítást ellenőrizni kell
 app-previous-recovery-attempt-did-not-finish-cleanly = Egy korábbi helyreállítási kísérlet nem fejeződött be rendben. Frissítés előtt ellenőrizd az állapotát parancssori helyreállítással.
+app-restore-points-managed-in-settings = A visszaállítási pontok automatikusan létrejönnek a frissítések előtt. Kezelésük: Beállítások > Rendszerfrissítések.

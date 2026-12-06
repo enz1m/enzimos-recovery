@@ -199,3 +199,4 @@ app-unlock-encrypted-disk = Unlock encrypted disk
 app-unlocking = Unlocking…
 app-previous-recovery-needs-review = Previous recovery needs review
 app-previous-recovery-attempt-did-not-finish-cleanly = A previous recovery attempt did not finish cleanly. Use command-line recovery to inspect its state before updating.
+app-restore-points-managed-in-settings = Restore points are created automatically before updates. Manage them in Settings > System updates.

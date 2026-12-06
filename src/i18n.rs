@@ -138,6 +138,7 @@ const MESSAGES: &[(&str, &str)] = &[
     ("Confirm recovered system", "app-confirm-recovered-system-3f6181"),
     ("Previous recovery needs review", "app-previous-recovery-needs-review"),
     ("A previous recovery attempt did not finish cleanly. Use command-line recovery to inspect its state before updating.", "app-previous-recovery-attempt-did-not-finish-cleanly"),
+    ("Restore points are created automatically before updates. Manage them in Settings > System updates.", "app-restore-points-managed-in-settings"),
     ("Confirm the restored system so normal updates can resume.", "app-confirm-the-restored-system-so-normal-updates-can-resume-0c3832"),
     ("Connect an external drive", "app-connect-an-external-drive-307ca1"),
     ("Copied and verified {count} items", "app-copy-result-0592b5"),

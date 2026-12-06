@@ -97,6 +97,14 @@ impl Recovery {
                 .enabled(!self.busy)
                 .into_element(),
             );
+        } else if self.state["live_updates"] == true {
+            list = list.push(
+                enz_text(crate::i18n::label(
+                    "Restore points are created automatically before updates. Manage them in Settings > System updates.",
+                ))
+                .size(TextSize::Caption)
+                .tone(TextTone::Muted),
+            );
         }
         if let Some(choices) = self.state["choices"].as_array() {
             for (i, c) in choices.iter().enumerate() {

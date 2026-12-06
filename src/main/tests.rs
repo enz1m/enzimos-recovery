@@ -128,3 +128,11 @@ fn confirmation_action_requires_finishable_receipts() {
     assert!(finishable.is_empty());
     assert!(blocked);
 }
+#[test]
+fn manual_snapshot_creation_is_ignored_in_live_update_mode() {
+    let (mut s, _) = Recovery::new(true);
+    s.busy = false;
+    s.state = json!({"can_create": false, "live_updates": true, "choices": []});
+    let _ = s.update(Msg::CreateSnapshot);
+    assert!(!s.busy);
+}

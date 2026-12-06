@@ -199,3 +199,4 @@ app-unlock-encrypted-disk = Verschlüsselten Datenträger entsperren
 app-unlocking = Wird entsperrt…
 app-previous-recovery-needs-review = Vorherige Wiederherstellung muss geprüft werden
 app-previous-recovery-attempt-did-not-finish-cleanly = Ein vorheriger Wiederherstellungsversuch wurde nicht sauber abgeschlossen. Prüfen Sie den Zustand über die Befehlszeilen-Wiederherstellung, bevor Sie aktualisieren.
+app-restore-points-managed-in-settings = Wiederherstellungspunkte werden vor Aktualisierungen automatisch erstellt. Verwalten Sie sie unter Einstellungen > Systemaktualisierungen.
