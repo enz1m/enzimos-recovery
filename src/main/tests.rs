@@ -100,3 +100,31 @@ fn locked_disk_prompts_for_unlock_and_clears_secret_after_success() {
     assert_eq!(s.user, "alice");
     assert_eq!(s.heading().1, crate::i18n::label("Unlock recovery tools"));
 }
+#[test]
+fn confirmation_action_requires_finishable_receipts() {
+    let (mut s, _) = Recovery::new(true);
+    let plan = "a".repeat(64);
+    let intent = "b".repeat(64);
+    s.state = json!({
+        "activations": {
+            "rjob-1": {"phase": "selected", "intent": {"intent_sha256": intent}, "selection": {"flavor": "linux"}},
+            "rjob-2": {"phase": "selected", "intent": {"intent_sha256": intent}, "selection": {"flavor": "linux"}},
+        },
+        "runs": {
+            "rjob-1": {"phase": "running", "plan_sha256": plan, "flavor": "linux", "result": null},
+            "rjob-2": {"phase": "failed", "plan_sha256": plan, "flavor": "linux", "result": {"error": "failed"}},
+        },
+        "workflows": {
+            "rjob-1": {"state": "running", "action": "select", "plan_sha256": plan, "flavor": "linux", "activation_sha256": intent},
+            "rjob-2": {"state": "running", "action": "publish", "plan_sha256": plan, "flavor": "linux", "activation_sha256": intent},
+        },
+    });
+    let (finishable, blocked) = s.pending_activations();
+    assert_eq!(finishable, vec!["rjob-1"]);
+    assert!(blocked);
+
+    s.state["finishable"] = json!([]);
+    let (finishable, blocked) = s.pending_activations();
+    assert!(finishable.is_empty());
+    assert!(blocked);
+}

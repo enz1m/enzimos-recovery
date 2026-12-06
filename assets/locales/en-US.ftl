@@ -197,3 +197,5 @@ app-the-installation-stays-locked-without-recovery-key = The installation stays 
 app-unlock-disk = Unlock disk
 app-unlock-encrypted-disk = Unlock encrypted disk
 app-unlocking = Unlocking…
+app-previous-recovery-needs-review = Previous recovery needs review
+app-previous-recovery-attempt-did-not-finish-cleanly = A previous recovery attempt did not finish cleanly. Use command-line recovery to inspect its state before updating.

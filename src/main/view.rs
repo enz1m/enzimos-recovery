@@ -571,22 +571,24 @@ impl Recovery {
                             );
                         }
                     }
-                    if let Some(a) = self.state["activations"].as_object() {
-                        for (id, v) in a {
-                            if v["phase"] == "selected"
-                                || (v["phase"] == "adopted"
-                                    && self.state["runs"][id]["phase"] == "executed")
-                            {
-                                body = body.push(
-                                    enz_button(
-                                        crate::i18n::label("Confirm recovered system"),
-                                        Msg::Finish(id.clone()),
-                                    )
-                                    .kind(ButtonKind::Accent)
-                                    .into_element(),
-                                );
-                            }
-                        }
+                    let (finishable, blocked_activation) = self.pending_activations();
+                    for id in finishable {
+                        body = body.push(
+                            enz_button(
+                                crate::i18n::label("Confirm recovered system"),
+                                Msg::Finish(id),
+                            )
+                            .kind(ButtonKind::Accent)
+                            .into_element(),
+                        );
+                    }
+                    if blocked_activation {
+                        body = body.push(note(
+                            "triangle-alert",
+                            crate::i18n::label(
+                                "A previous recovery attempt did not finish cleanly. Use command-line recovery to inspect its state before updating.",
+                            ),
+                        ));
                     }
                 }
 

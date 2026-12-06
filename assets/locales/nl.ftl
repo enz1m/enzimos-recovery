@@ -197,3 +197,5 @@ app-the-installation-stays-locked-without-recovery-key = De installatie blijft v
 app-unlock-disk = Schijf ontgrendelen
 app-unlock-encrypted-disk = Versleutelde schijf ontgrendelen
 app-unlocking = Ontgrendelen…
+app-previous-recovery-needs-review = Vorige herstelpoging moet worden gecontroleerd
+app-previous-recovery-attempt-did-not-finish-cleanly = Een vorige herstelpoging is niet goed afgerond. Gebruik herstel via de opdrachtregel om de status te controleren voordat je bijwerkt.

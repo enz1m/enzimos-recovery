@@ -197,3 +197,5 @@ app-the-installation-stays-locked-without-recovery-key = A instalação permanec
 app-unlock-disk = Desbloquear disco
 app-unlock-encrypted-disk = Desbloquear disco encriptado
 app-unlocking = A desbloquear…
+app-previous-recovery-needs-review = A recuperação anterior precisa de verificação
+app-previous-recovery-attempt-did-not-finish-cleanly = Uma tentativa de recuperação anterior não terminou corretamente. Utilize a recuperação por linha de comandos para inspecionar o estado antes de atualizar.

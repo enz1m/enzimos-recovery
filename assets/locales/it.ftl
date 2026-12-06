@@ -197,3 +197,5 @@ app-the-installation-stays-locked-without-recovery-key = L’installazione riman
 app-unlock-disk = Sblocca disco
 app-unlock-encrypted-disk = Sblocca disco cifrato
 app-unlocking = Sblocco in corso…
+app-previous-recovery-needs-review = Il ripristino precedente richiede una verifica
+app-previous-recovery-attempt-did-not-finish-cleanly = Un tentativo di ripristino precedente non si è concluso correttamente. Usa il ripristino da riga di comando per verificarne lo stato prima di aggiornare.

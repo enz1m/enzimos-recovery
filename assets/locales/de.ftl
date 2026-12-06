@@ -197,3 +197,5 @@ app-the-installation-stays-locked-without-recovery-key = Die Installation bleibt
 app-unlock-disk = Datenträger entsperren
 app-unlock-encrypted-disk = Verschlüsselten Datenträger entsperren
 app-unlocking = Wird entsperrt…
+app-previous-recovery-needs-review = Vorherige Wiederherstellung muss geprüft werden
+app-previous-recovery-attempt-did-not-finish-cleanly = Ein vorheriger Wiederherstellungsversuch wurde nicht sauber abgeschlossen. Prüfen Sie den Zustand über die Befehlszeilen-Wiederherstellung, bevor Sie aktualisieren.

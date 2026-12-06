@@ -10,10 +10,83 @@ impl Recovery {
                 .is_some_and(|images| !images.is_empty())
     }
 
+    pub(crate) fn can_finish_activation(&self, id: &str, activation: &Value) -> bool {
+        if let Some(finishable) = self.state["finishable"].as_array() {
+            return finishable.iter().any(|entry| entry.as_str() == Some(id));
+        }
+        let run = &self.state["runs"][id];
+        let workflow = &self.state["workflows"][id];
+        let pending_activation = activation["phase"] == "selected";
+        let pending_adopted = activation["phase"] == "adopted" && run["phase"] != "complete";
+        if !(pending_activation || pending_adopted) {
+            return false;
+        }
+        if !workflow.is_null() {
+            if workflow["plan_sha256"] != run["plan_sha256"]
+                || workflow["flavor"] != run["flavor"]
+                || activation["selection"]["flavor"] != run["flavor"]
+                || workflow["activation_sha256"] != activation["intent"]["intent_sha256"]
+            {
+                return false;
+            }
+            let normal = workflow["state"] == "complete"
+                && matches!(run["phase"].as_str(), Some("executed" | "complete"));
+            let post_selection = run["phase"] == "running"
+                && run["result"].is_null()
+                && (workflow["state"] == "complete"
+                    || (workflow["state"] == "running" && workflow["action"] == "select"));
+            return normal || post_selection;
+        }
+        matches!(run["phase"].as_str(), Some("executed" | "complete"))
+    }
+
+    pub(crate) fn pending_activations(&self) -> (Vec<String>, bool) {
+        let mut finishable = Vec::new();
+        let mut blocked = false;
+        if let Some(activations) = self.state["activations"].as_object() {
+            for (id, activation) in activations {
+                let needs_attention = activation["phase"] == "selected"
+                    || (activation["phase"] == "adopted"
+                        && self.state["runs"][id]["phase"] != "complete");
+                if !needs_attention {
+                    continue;
+                }
+                if self.can_finish_activation(id, activation) {
+                    finishable.push(id.clone());
+                } else {
+                    blocked = true;
+                }
+            }
+        }
+        (finishable, blocked)
+    }
+
     pub(crate) fn snapshots_view(&self) -> Element<'_, Msg> {
+        let (finishable, blocked_activation) = self.pending_activations();
         let mut list =
             column![enz_text(crate::i18n::label("Restore points")).size(TextSize::Title3)]
                 .spacing(8);
+        for id in finishable {
+            list = list.push(
+                enz_button(
+                    crate::i18n::label("Confirm recovered system"),
+                    Msg::Finish(id),
+                )
+                .kind(ButtonKind::Accent)
+                .enabled(!self.busy)
+                .into_element(),
+            );
+        }
+        if blocked_activation {
+            list = list.push(
+                enz_banner(crate::i18n::label("Previous recovery needs review"))
+                    .body(crate::i18n::label(
+                        "A previous recovery attempt did not finish cleanly. Use command-line recovery to inspect its state before updating.",
+                    ))
+                    .tone(BannerTone::Warning)
+                    .into_element(),
+            );
+        }
         if self.state["can_create"] == true {
             list = list.push(
                 enz_button(

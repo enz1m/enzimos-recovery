@@ -197,3 +197,5 @@ app-the-installation-stays-locked-without-recovery-key = L’installation reste 
 app-unlock-disk = Déverrouiller le disque
 app-unlock-encrypted-disk = Déverrouiller le disque chiffré
 app-unlocking = Déverrouillage…
+app-previous-recovery-needs-review = La récupération précédente doit être vérifiée
+app-previous-recovery-attempt-did-not-finish-cleanly = Une tentative de récupération précédente ne s’est pas terminée correctement. Utilisez la récupération en ligne de commande pour vérifier son état avant de mettre à jour.

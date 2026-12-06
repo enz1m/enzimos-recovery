@@ -197,3 +197,5 @@ app-the-installation-stays-locked-without-recovery-key = Installationen är fort
 app-unlock-disk = Lås upp disk
 app-unlock-encrypted-disk = Lås upp krypterad disk
 app-unlocking = Låser upp…
+app-previous-recovery-needs-review = Tidigare återställning behöver granskas
+app-previous-recovery-attempt-did-not-finish-cleanly = Ett tidigare återställningsförsök avslutades inte korrekt. Använd kommandoradsåterställning för att kontrollera tillståndet innan du uppdaterar.

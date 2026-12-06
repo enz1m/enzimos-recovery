@@ -201,3 +201,5 @@ app-the-installation-stays-locked-without-recovery-key = Instalacja pozostała z
 app-unlock-disk = Odblokuj dysk
 app-unlock-encrypted-disk = Odblokuj zaszyfrowany dysk
 app-unlocking = Odblokowywanie…
+app-previous-recovery-needs-review = Poprzednie odzyskiwanie wymaga sprawdzenia
+app-previous-recovery-attempt-did-not-finish-cleanly = Poprzednia próba odzyskiwania nie zakończyła się poprawnie. Przed aktualizacją sprawdź jej stan w trybie wiersza poleceń odzyskiwania.
