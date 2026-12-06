@@ -101,6 +101,24 @@ fn locked_disk_prompts_for_unlock_and_clears_secret_after_success() {
     assert_eq!(s.heading().1, crate::i18n::label("Unlock recovery tools"));
 }
 #[test]
+fn failed_account_query_is_retried_before_sign_in() {
+    let (mut s, _) = Recovery::new(true);
+    let _ = s.update(Msg::Backend(backend::Event::Done(
+        "accounts".into(),
+        Err("unavailable".into()),
+    )));
+    assert!(!s.busy && s.accounts_failed);
+    let _ = s.update(Msg::Go(Page::Snapshots));
+    assert_eq!(s.page, Page::Auth);
+    assert!(s.busy && s.action == "accounts");
+    let _ = s.update(Msg::Backend(backend::Event::Done(
+        "accounts".into(),
+        Ok(json!({"accounts": [], "disk_locked": true, "has_recovery_key": false})),
+    )));
+    assert!(!s.accounts_failed && s.disk_locked);
+    assert_eq!(s.heading().1, crate::i18n::label("Unlock encrypted disk"));
+}
+#[test]
 fn confirmation_action_requires_finishable_receipts() {
     let (mut s, _) = Recovery::new(true);
     let plan = "a".repeat(64);

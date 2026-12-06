@@ -112,6 +112,7 @@ struct Recovery {
     revealed: bool,
     unlock_revealed: bool,
     disk_locked: bool,
+    accounts_failed: bool,
     has_recovery_key: bool,
     demo: bool,
     password: Zeroizing<String>,
@@ -269,6 +270,18 @@ impl Recovery {
             Msg::Backend,
         )
     }
+    /// Focus the field the sign-in page needs, asking again for the disk state if it is unknown.
+    fn auth_prompt(&mut self) -> Task<Msg> {
+        let focus = iced::widget::operation::focus(if self.disk_locked {
+            "recovery-disk-passphrase"
+        } else {
+            "recovery-admin-password"
+        });
+        if self.accounts_failed && !self.busy {
+            return Task::batch([focus, self.call(json!({"action":"accounts"}))]);
+        }
+        focus
+    }
     fn enter(&mut self, page: Page) -> Task<Msg> {
         if page == Page::Backup && !backup_page::available(self.demo) {
             return Task::none();
@@ -284,11 +297,7 @@ impl Recovery {
         if !self.authenticated && matches!(page, Page::Files | Page::Snapshots | Page::Logs) {
             self.after_auth = page;
             self.page = Page::Auth;
-            return iced::widget::operation::focus(if self.disk_locked {
-                "recovery-disk-passphrase"
-            } else {
-                "recovery-admin-password"
-            });
+            return self.auth_prompt();
         }
         self.page = page;
         if page == Page::Files {
@@ -542,7 +551,7 @@ impl Recovery {
                         self.after_auth = Page::Home;
                         self.terminal_after_auth = true;
                         self.page = Page::Auth;
-                        return iced::widget::operation::focus("recovery-admin-password");
+                        return self.auth_prompt();
                     } else {
                         return self.call(json!({"action":"terminal"}));
                     }
@@ -568,192 +577,194 @@ impl Recovery {
                         if action == "unlock" {
                             return iced::widget::operation::focus("recovery-disk-passphrase");
                         }
+                        if action == "accounts" {
+                            self.accounts_failed = true;
+                        }
                         self.refresh_views();
                         if action == "files_copy" {
                             self.plan = Value::Null;
                             self.page = Page::Files;
                         }
                     }
-                    Ok(v) => {
-                        match action.as_str() {
-                            "files_manager_plan" | "files_manager_apply" => {
-                                return self.manager_done(&action, v);
+                    Ok(v) => match action.as_str() {
+                        "files_manager_plan" | "files_manager_apply" => {
+                            return self.manager_done(&action, v);
+                        }
+                        "accounts" => {
+                            self.accounts_failed = false;
+                            self.disk_locked = v["disk_locked"] == true;
+                            self.has_recovery_key = v["has_recovery_key"] == true;
+                            self.accounts = v["accounts"].as_array().cloned().unwrap_or_default();
+                            if let Some(a) = self.accounts.first() {
+                                self.user = a["name"].as_str().unwrap_or("").into();
                             }
-                            "accounts" => {
-                                self.disk_locked = v["disk_locked"] == true;
-                                self.has_recovery_key = v["has_recovery_key"] == true;
-                                self.accounts =
-                                    v["accounts"].as_array().cloned().unwrap_or_default();
-                                if let Some(a) = self.accounts.first() {
-                                    self.user = a["name"].as_str().unwrap_or("").into();
-                                }
-                                if self.open_snapshots {
-                                    self.open_snapshots = false;
-                                    return self.enter(Page::Snapshots);
-                                }
+                            if self.open_snapshots {
+                                self.open_snapshots = false;
+                                return self.enter(Page::Snapshots);
                             }
-                            "unlock" => {
-                                self.unlock_passphrase.zeroize();
-                                self.unlock_revealed = false;
-                                self.disk_locked = v["disk_locked"] == true;
-                                self.has_recovery_key = v["has_recovery_key"] == true;
-                                self.accounts =
-                                    v["accounts"].as_array().cloned().unwrap_or_default();
-                                if let Some(a) = self.accounts.first() {
-                                    self.user = a["name"].as_str().unwrap_or("").into();
-                                }
-                                if !self.disk_locked && self.page == Page::Auth {
-                                    return iced::widget::operation::focus(
-                                        "recovery-admin-password",
-                                    );
-                                }
+                        }
+                        "unlock" => {
+                            self.unlock_passphrase.zeroize();
+                            self.unlock_revealed = false;
+                            self.disk_locked = v["disk_locked"] == true;
+                            self.has_recovery_key = v["has_recovery_key"] == true;
+                            self.accounts = v["accounts"].as_array().cloned().unwrap_or_default();
+                            if let Some(a) = self.accounts.first() {
+                                self.user = a["name"].as_str().unwrap_or("").into();
                             }
-                            "snapshot_create" => {
-                                return self.call(json!({"action":"inspect"}));
+                            if !self.disk_locked && self.page == Page::Auth {
+                                return iced::widget::operation::focus("recovery-admin-password");
                             }
-                            "inspect" | "authenticate" => {
-                                if action == "inspect" {
-                                    if self.state["digest"] != v["digest"] {
-                                        self.snapshot = None;
-                                        self.details = Value::Null;
-                                        self.show_changes = false;
-                                    }
-                                    self.state = v;
+                        }
+                        "snapshot_create" => {
+                            return self.call(json!({"action":"inspect"}));
+                        }
+                        "inspect" | "authenticate" => {
+                            if action == "inspect" {
+                                if self.state["digest"] != v["digest"] {
+                                    self.snapshot = None;
+                                    self.details = Value::Null;
+                                    self.show_changes = false;
                                 }
-                                self.authenticated = true;
-                                if self.page == Page::Auth {
-                                    if self.terminal_after_auth {
-                                        self.terminal_after_auth = false;
-                                        self.page = Page::Home;
-                                        return self.call(json!({"action":"terminal"}));
-                                    }
-                                    return self.enter(self.after_auth);
-                                }
-                                if self.page == Page::Snapshots
-                                    && self.snapshot.is_none()
-                                    && let Some(index) =
-                                        self.state["choices"].as_array().and_then(|choices| {
-                                            choices
-                                                .iter()
-                                                .position(|choice| choice["available"] != false)
-                                        })
-                                {
-                                    return iced::widget::operation::focus(
-                                        snapshots::snapshot_row_id(index),
-                                    );
-                                }
+                                self.state = v;
                             }
-                            "logs" => self.logs = v["logs"].as_str().unwrap_or("").into(),
-                            "files_list" => {
-                                self.path = v["path"].as_str().unwrap_or("/home").into();
-                                self.file_page = v["page"].as_u64().unwrap_or(0) as usize;
-                                self.more = v["more"].as_bool().unwrap_or(false);
-                                let entries = v["entries"]
-                                    .as_array()
-                                    .cloned()
-                                    .unwrap_or_default()
-                                    .iter()
-                                    .map(|e| {
-                                        let p = e["path"].as_str().unwrap_or("");
-                                        let n = e["name"].as_str().unwrap_or("");
-                                        if e["directory"] == true {
-                                            FileEntry::directory(p, n)
-                                        } else {
-                                            FileEntry::file(p, n, e["size"].as_u64().unwrap_or(0))
-                                        }
+                            self.authenticated = true;
+                            if self.page == Page::Auth {
+                                if self.terminal_after_auth {
+                                    self.terminal_after_auth = false;
+                                    self.page = Page::Home;
+                                    return self.call(json!({"action":"terminal"}));
+                                }
+                                return self.enter(self.after_auth);
+                            }
+                            if self.page == Page::Snapshots
+                                && self.snapshot.is_none()
+                                && let Some(index) =
+                                    self.state["choices"].as_array().and_then(|choices| {
+                                        choices
+                                            .iter()
+                                            .position(|choice| choice["available"] != false)
                                     })
-                                    .collect();
-                                self.browser.set_entries(entries);
-                                self.browser.set_show_hidden(true);
-                                self.fm.remember(false, &v, &self.drive);
-                                self.refresh_views();
-                                if self.refresh_destination {
-                                    self.refresh_destination = false;
-                                    if !self.drive.is_empty() {
-                                        return self.destination_call();
+                            {
+                                return iced::widget::operation::focus(snapshots::snapshot_row_id(
+                                    index,
+                                ));
+                            }
+                        }
+                        "logs" => self.logs = v["logs"].as_str().unwrap_or("").into(),
+                        "files_list" => {
+                            self.path = v["path"].as_str().unwrap_or("/home").into();
+                            self.file_page = v["page"].as_u64().unwrap_or(0) as usize;
+                            self.more = v["more"].as_bool().unwrap_or(false);
+                            let entries = v["entries"]
+                                .as_array()
+                                .cloned()
+                                .unwrap_or_default()
+                                .iter()
+                                .map(|e| {
+                                    let p = e["path"].as_str().unwrap_or("");
+                                    let n = e["name"].as_str().unwrap_or("");
+                                    if e["directory"] == true {
+                                        FileEntry::directory(p, n)
+                                    } else {
+                                        FileEntry::file(p, n, e["size"].as_u64().unwrap_or(0))
                                     }
+                                })
+                                .collect();
+                            self.browser.set_entries(entries);
+                            self.browser.set_show_hidden(true);
+                            self.fm.remember(false, &v, &self.drive);
+                            self.refresh_views();
+                            if self.refresh_destination {
+                                self.refresh_destination = false;
+                                if !self.drive.is_empty() {
+                                    return self.destination_call();
                                 }
                             }
-                            "snapshot_details" => {
-                                self.details = v;
-                                return iced::widget::operation::focus("recovery-snapshot-back");
-                            }
-                            "files_destination" => {
-                                self.destination_path = v["path"].as_str().unwrap_or("").into();
-                                self.destination_page = v["page"].as_u64().unwrap_or(0) as usize;
-                                self.destination_more = v["more"].as_bool().unwrap_or(false);
-                                self.destination.set_entries(manager::entries(&v));
-                                self.destination.set_show_hidden(true);
-                                self.fm.remember(true, &v, &self.drive);
-                                self.refresh_views();
-                            }
-                            "files_drives" => {
-                                self.drives = v["drives"].as_array().cloned().unwrap_or_default();
-                                if !self.drives.iter().any(|d| {
-                                    d["id"].as_str() == Some(&self.drive) && d["reason"] == ""
-                                }) {
-                                    self.drive.clear();
-                                    self.destination.set_entries(vec![]);
-                                    self.refresh_views();
-                                }
-                                return self.call(
-                                    json!({"action":"files_list","path":self.path,"page":null}),
-                                );
-                            }
-                            "files_plan" => {
-                                self.plan = v;
-                                return self.update(Msg::Copy);
-                            }
-                            "files_copy" => {
-                                let count = v["items"]
-                                    .as_u64()
-                                    .unwrap_or(v["files"].as_u64().unwrap_or(0));
-                                let skipped = v["skipped"].as_u64().unwrap_or(0);
-                                let source = if skipped == 0 {
-                                    "Copied and verified {count} items"
-                                } else {
-                                    "Copied and verified {count} items; {skipped} skipped"
-                                };
-                                self.notice = crate::i18n::format(
-                                    crate::i18n::localizer(),
-                                    source,
-                                    &[("count", &count), ("skipped", &skipped)],
-                                );
-                                self.copy_result = v;
-                                self.page = Page::Files;
-                                self.plan = Value::Null;
-                                self.selected.clear();
-                                return self.destination_call();
-                            }
-                            "files_eject" => {
-                                self.notice =
-                                    crate::i18n::label("The drive can now be safely disconnected.")
-                                        .into();
+                        }
+                        "snapshot_details" => {
+                            self.details = v;
+                            return iced::widget::operation::focus("recovery-snapshot-back");
+                        }
+                        "files_destination" => {
+                            self.destination_path = v["path"].as_str().unwrap_or("").into();
+                            self.destination_page = v["page"].as_u64().unwrap_or(0) as usize;
+                            self.destination_more = v["more"].as_bool().unwrap_or(false);
+                            self.destination.set_entries(manager::entries(&v));
+                            self.destination.set_show_hidden(true);
+                            self.fm.remember(true, &v, &self.drive);
+                            self.refresh_views();
+                        }
+                        "files_drives" => {
+                            self.drives = v["drives"].as_array().cloned().unwrap_or_default();
+                            if !self
+                                .drives
+                                .iter()
+                                .any(|d| d["id"].as_str() == Some(&self.drive) && d["reason"] == "")
+                            {
                                 self.drive.clear();
                                 self.destination.set_entries(vec![]);
                                 self.refresh_views();
                             }
-                            "terminal" => {
-                                self.page = Page::Home;
-                                self.notice=crate::i18n::label("Terminal closed. Choose another recovery tool when you are ready.").into();
-                                self.refresh_views();
-                                return Task::none();
-                            }
-                            _ => {
-                                if action == "finish" {
-                                    self.pending_confirmation = false;
-                                }
-                                self.notice = v["message"]
-                                    .as_str()
-                                    .unwrap_or(crate::i18n::label("Operation completed."))
+                            return self
+                                .call(json!({"action":"files_list","path":self.path,"page":null}));
+                        }
+                        "files_plan" => {
+                            self.plan = v;
+                            return self.update(Msg::Copy);
+                        }
+                        "files_copy" => {
+                            let count = v["items"]
+                                .as_u64()
+                                .unwrap_or(v["files"].as_u64().unwrap_or(0));
+                            let skipped = v["skipped"].as_u64().unwrap_or(0);
+                            let source = if skipped == 0 {
+                                "Copied and verified {count} items"
+                            } else {
+                                "Copied and verified {count} items; {skipped} skipped"
+                            };
+                            self.notice = crate::i18n::format(
+                                crate::i18n::localizer(),
+                                source,
+                                &[("count", &count), ("skipped", &skipped)],
+                            );
+                            self.copy_result = v;
+                            self.page = Page::Files;
+                            self.plan = Value::Null;
+                            self.selected.clear();
+                            return self.destination_call();
+                        }
+                        "files_eject" => {
+                            self.notice =
+                                crate::i18n::label("The drive can now be safely disconnected.")
                                     .into();
-                                self.page = Page::Finished;
-                                if action == "restore" && !self.demo {
-                                    return self.update(Msg::Reboot);
-                                }
+                            self.drive.clear();
+                            self.destination.set_entries(vec![]);
+                            self.refresh_views();
+                        }
+                        "terminal" => {
+                            self.page = Page::Home;
+                            self.notice = crate::i18n::label(
+                                "Terminal closed. Choose another recovery tool when you are ready.",
+                            )
+                            .into();
+                            self.refresh_views();
+                            return Task::none();
+                        }
+                        _ => {
+                            if action == "finish" {
+                                self.pending_confirmation = false;
+                            }
+                            self.notice = v["message"]
+                                .as_str()
+                                .unwrap_or(crate::i18n::label("Operation completed."))
+                                .into();
+                            self.page = Page::Finished;
+                            if action == "restore" && !self.demo {
+                                return self.update(Msg::Reboot);
                             }
                         }
-                    }
+                    },
                 }
             }
             Msg::Reboot | Msg::Shutdown => {
