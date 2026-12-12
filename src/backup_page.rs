@@ -169,7 +169,10 @@ impl Page {
     fn valid_target(&self) -> bool {
         !self.target.is_empty()
             && (self.kind != 0 || self.target != self.source)
-            && self.drives.iter().any(|d| d["id"] == self.target)
+            && self
+                .drives
+                .iter()
+                .any(|d| d["id"] == self.target && d["fstype"] != "btrfs")
     }
 
     pub(crate) fn busy(&self) -> bool {
@@ -204,7 +207,17 @@ impl Page {
         }
         match message {
             Message::Kind(kind) => self.kind = kind.min(2),
-            Message::Source(id) => self.source = id,
+            Message::Source(id) => {
+                if self.folder.is_empty()
+                    && self
+                        .drives
+                        .iter()
+                        .any(|d| d["id"] == id && d["fstype"] == "btrfs")
+                {
+                    self.folder = "restic".into();
+                }
+                self.source = id;
+            }
             Message::Folder(text) => self.folder = text,
             Message::Location(text) => self.location = text,
             Message::User(text) => self.user = text,
@@ -329,7 +342,7 @@ impl Page {
                 .push(
                     enz_text_field_owned(
                         label("Folder on the drive"),
-                        "enzimos-backup",
+                        "restic",
                         self.folder.clone(),
                         Message::Folder,
                     )
@@ -429,12 +442,18 @@ impl Page {
                 );
             }
             form = form.push(iced::widget::scrollable(list).height(160));
+            let targets = self
+                .drives
+                .iter()
+                .filter(|d| d["fstype"] != "btrfs" && (self.kind != 0 || d["id"] != self.source))
+                .map(drive_name)
+                .collect();
             form = form.push(
                 row![
                     enz_combo_box(
                         label("Restore personal files to"),
-                        names.clone(),
-                        pick(&self.target),
+                        targets,
+                        self.valid_target().then(|| pick(&self.target)).flatten(),
                         {
                             let f = by_name(ids, names);
                             move |n| Message::Target(f(n))
@@ -472,6 +491,19 @@ impl Page {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn managed_drive_suggests_the_repository_and_is_never_an_output() {
+        let mut page = Page {
+            drives: vec![json!({"id":"first","fstype":"btrfs"})],
+            ..Page::default()
+        };
+        let _ = page.update(Message::Source("first".into()));
+        assert_eq!(page.source()["path"], "restic");
+        let _ = page.update(Message::Kind(1));
+        let _ = page.update(Message::Target("first".into()));
+        assert!(!page.valid_target());
+    }
 
     #[test]
     fn equal_labels_and_sizes_still_select_distinct_drives() {
