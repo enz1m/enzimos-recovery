@@ -76,11 +76,11 @@ fn drive_name(d: &Value) -> String {
         .as_u64()
         .map(|b| format!("{:.1} GB", b as f64 / 1e9))
         .unwrap_or_default();
-    format!(
-        "{} {}",
-        label.unwrap_or_else(|| d["name"].as_str().unwrap_or("?")),
-        size
-    )
+    let device = d["name"].as_str().unwrap_or("?");
+    match label {
+        Some(label) => format!("{label} {size} ({device})"),
+        None => format!("{device} {size}"),
+    }
     .trim()
     .to_owned()
 }
@@ -166,6 +166,12 @@ impl Page {
         }
     }
 
+    fn valid_target(&self) -> bool {
+        !self.target.is_empty()
+            && (self.kind != 0 || self.target != self.source)
+            && self.drives.iter().any(|d| d["id"] == self.target)
+    }
+
     pub(crate) fn busy(&self) -> bool {
         self.busy
     }
@@ -178,6 +184,10 @@ impl Page {
     pub(crate) fn update(&mut self, message: Message) -> Task<Message> {
         if self.busy && !matches!(message, Message::Progress(_) | Message::Done(..)) {
             return Task::none();
+        }
+        if !matches!(message, Message::Progress(_) | Message::Done(..)) {
+            self.done.clear();
+            self.error.clear();
         }
         if matches!(
             message,
@@ -203,12 +213,10 @@ impl Page {
             Message::Target(id) => self.target = id,
             Message::Drives => {
                 self.busy = true;
-                self.error.clear();
                 return call("drives", json!({"action": "drives"}));
             }
             Message::List => {
                 self.busy = true;
-                self.error.clear();
                 self.snapshots.clear();
                 self.chosen = None;
                 return call(
@@ -218,12 +226,14 @@ impl Page {
             }
             Message::Choose(index) if index < self.snapshots.len() => self.chosen = Some(index),
             Message::Restore => {
+                if !self.valid_target() {
+                    return Task::none();
+                }
                 let Some(snapshot) = self.chosen.and_then(|i| self.snapshots[i]["id"].as_str())
                 else {
                     return Task::none();
                 };
                 self.busy = true;
-                self.error.clear();
                 self.progress = Some(0.0);
                 return call(
                     "restore",
@@ -435,12 +445,7 @@ impl Page {
                     enz_button(label("Restore"), Message::Restore)
                         .icon("hard-drive-download")
                         .kind(ButtonKind::Accent)
-                        .enabled(
-                            !self.busy
-                                && self.chosen.is_some()
-                                && !self.target.is_empty()
-                                && self.target != self.source
-                        )
+                        .enabled(!self.busy && self.chosen.is_some() && self.valid_target())
                         .into_element()
                 ]
                 .spacing(12)
@@ -461,5 +466,33 @@ impl Page {
             form = form.push(enz_text(self.done.clone()).into_element());
         }
         form.into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn equal_labels_and_sizes_still_select_distinct_drives() {
+        let drive = |name| json!({"label":"Files","size":1000,"name":name});
+        assert_ne!(drive_name(&drive("one")), drive_name(&drive("two")));
+    }
+
+    #[test]
+    fn a_new_selection_clears_the_previous_result_and_checks_the_current_list() {
+        let mut page = Page {
+            done: "saved".into(),
+            source: "first".into(),
+            drives: vec![json!({"id":"first"})],
+            ..Page::default()
+        };
+        let _ = page.update(Message::Target("first".into()));
+        assert!(page.done.is_empty());
+        assert!(!page.valid_target());
+        let _ = page.update(Message::Kind(1));
+        assert!(page.valid_target());
+        page.drives.clear();
+        assert!(!page.valid_target());
     }
 }
