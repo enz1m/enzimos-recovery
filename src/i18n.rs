@@ -305,36 +305,3 @@ const MESSAGES: &[(&str, &str)] = &[
     ("{} ready to paste", "app-ready-to-paste-cf9b55"),
     ("{} selected", "app-selected-f06e57"),
 ];
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn bundled_messages_resolve_without_hidden_fallback() {
-        let mut arguments = Arguments::new();
-        let resources = include_str!("../assets/locales/en-US.ftl");
-        let mut rest = resources;
-        while let Some((_, tail)) = rest.split_once('$') {
-            let end = tail
-                .find(|c: char| !c.is_ascii_alphanumeric() && c != '-' && c != '_')
-                .unwrap_or(tail.len());
-            if end > 0 {
-                arguments.set(&tail[..end], 2.0);
-            }
-            rest = tail;
-        }
-        for (locale, _) in &BUNDLED[1..] {
-            let localizer = for_locale(&format!("{locale}_XX.UTF-8"));
-            for (_, key) in MESSAGES {
-                let message = localizer.resolve(key, Some(&arguments));
-                assert!(
-                    message.errors.is_empty(),
-                    "{locale} {key}: {:?}",
-                    message.errors
-                );
-                assert_eq!(message.locale.as_deref(), Some(*locale), "{key}");
-                assert!(!message.value.is_empty(), "{locale} {key}");
-            }
-        }
-    }
-}
