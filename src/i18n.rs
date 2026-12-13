@@ -33,12 +33,6 @@ fn catalog() -> Catalog {
         .clone()
 }
 
-#[cfg(test)]
-pub(crate) fn for_locale(locale: &str) -> Localizer {
-    let preferred = Locale::from_posix(locale).ok().into_iter().collect();
-    Localizer::new(catalog(), preferred, Locale::default())
-}
-
 pub(crate) fn localizer() -> &'static Localizer {
     static LOCALIZER: OnceLock<Localizer> = OnceLock::new();
     LOCALIZER.get_or_init(|| Localizer::new(catalog(), preferred_locales(), Locale::default()))
