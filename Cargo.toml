@@ -8,10 +8,10 @@ publish = false
 description = "Native enzimOS recovery interface"
 
 [dependencies]
-iced = {features = ["wgpu", "tiny-skia", "crisp", "web-colors", "thread-pool", "linux-theme-detection", "wayland", "wayland-dlopen", "wayland-decorations", "canvas", "svg", "a11y", "tokio"], git = "https://github.com/enz1m/enzim-iced.git", rev = "72167eb68a68532e461dbafc1c3656453ae842f1", default-features = false}
-enzui-core = {features = ["accesskit"], git = "https://github.com/enz1m/enzui.git", rev = "1adde90b952e1a3d3afbbd52728f0faf1007382e"}
-enzui-theme = {git = "https://github.com/enz1m/enzui.git", rev = "1adde90b952e1a3d3afbbd52728f0faf1007382e"}
-enzui-widgets = {git = "https://github.com/enz1m/enzui.git", rev = "1adde90b952e1a3d3afbbd52728f0faf1007382e"}
+iced = {features = ["wgpu", "tiny-skia", "crisp", "web-colors", "thread-pool", "linux-theme-detection", "wayland", "wayland-dlopen", "wayland-decorations", "canvas", "svg", "a11y", "tokio"], git = "https://github.com/enz1m/enzim-iced.git", rev = "2c35c2f0acee4ba6196640b16e3cce02d51b614a", default-features = false}
+enzui-core = {features = ["accesskit"], git = "https://github.com/enz1m/enzui.git", rev = "191d2eaf19c33317d20122a03505fe98e12a3307"}
+enzui-theme = {git = "https://github.com/enz1m/enzui.git", rev = "191d2eaf19c33317d20122a03505fe98e12a3307"}
+enzui-widgets = {git = "https://github.com/enz1m/enzui.git", rev = "191d2eaf19c33317d20122a03505fe98e12a3307"}
 serde_json = "1"
 tokio = { version = "1", features = ["process", "time", "io-util", "sync", "macros"] }
 zeroize = "1"
