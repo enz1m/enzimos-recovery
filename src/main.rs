@@ -840,7 +840,7 @@ fn snapshot_label(choice: &Value) -> String {
     }
 }
 fn window_settings() -> iced::window::Settings {
-    let identity = DesktopApplicationIdentity::new("org.enzimos.Recovery").unwrap();
+    let identity = DesktopApplicationIdentity::new("dev.enzim.Recovery").unwrap();
     let mut settings = identity.window_settings(ShellLayout::TitlebarContent);
     settings.size = iced::Size::new(1080.0, 740.0);
     settings
