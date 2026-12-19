@@ -5,18 +5,7 @@ use enzui_core::localization::{
 use std::sync::OnceLock;
 
 // Keep the supported languages aligned with the installer.
-const BUNDLED: [(&str, &str); 10] = [
-    ("en-US", include_str!("../assets/locales/en-US.ftl")),
-    ("de", include_str!("../assets/locales/de.ftl")),
-    ("es", include_str!("../assets/locales/es.ftl")),
-    ("fr", include_str!("../assets/locales/fr.ftl")),
-    ("it", include_str!("../assets/locales/it.ftl")),
-    ("hu", include_str!("../assets/locales/hu.ftl")),
-    ("nl", include_str!("../assets/locales/nl.ftl")),
-    ("pl", include_str!("../assets/locales/pl.ftl")),
-    ("pt", include_str!("../assets/locales/pt.ftl")),
-    ("sv", include_str!("../assets/locales/sv.ftl")),
-];
+include!(concat!(env!("OUT_DIR"), "/embedded_locales.rs"));
 
 fn catalog() -> Catalog {
     static CATALOG: OnceLock<Catalog> = OnceLock::new();
@@ -24,9 +13,11 @@ fn catalog() -> Catalog {
         .get_or_init(|| {
             let mut builder = CatalogBuilder::new();
             for (locale, resource) in BUNDLED {
-                builder
-                    .add_resource(locale, resource)
-                    .expect("valid bundled translations");
+                if locale == "en-US" {
+                    builder.add_resource(locale, resource).expect("valid English catalog");
+                } else if let Err(error) = builder.add_resource(locale, resource) {
+                    eprintln!("warning: skipping invalid locale {locale:?}: {error}");
+                }
             }
             builder.build()
         })
