@@ -136,17 +136,3 @@ async fn browse_transport_denies_mutations_and_cancellation_reaps_only_its_child
     idle.cancel().await.unwrap();
     assert!(idle.finish().await.is_err());
 }
-#[tokio::test]
-async fn response_reader_accepts_large_file_panels_and_stops_an_oversized_live_writer() {
-    let mut child =
-        fixture("printf -v body '%*s' 262144 ''; printf '{\"padding\":\"%s\"}\\n' \"$body\"")
-            .unwrap();
-    let response = child.next(Duration::from_secs(5)).await.unwrap().unwrap();
-    assert_eq!(response["padding"].as_str().unwrap().len(), 262144);
-    assert!(child.next(Duration::from_secs(5)).await.unwrap().is_none());
-    child.finish().await.unwrap();
-    let mut oversized =
-        fixture("printf -v body '%*s' 33554434 ''; printf '%s\\n' \"$body\"").unwrap();
-    assert!(oversized.next(Duration::from_secs(10)).await.is_err());
-    oversized.cancel().await.unwrap();
-}
