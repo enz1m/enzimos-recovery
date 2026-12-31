@@ -67,7 +67,11 @@ pub(crate) struct Page {
 }
 
 pub(crate) fn available(demo: bool) -> bool {
-    !demo && std::path::Path::new("/etc/enzimos-recovery-env").is_file()
+    !demo && recovery_environment()
+}
+
+pub(crate) fn recovery_environment() -> bool {
+    std::path::Path::new("/etc/enzimos-recovery-env").is_file()
 }
 
 fn drive_name(d: &Value) -> String {

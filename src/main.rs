@@ -128,6 +128,7 @@ struct Recovery {
     state: Value,
     snapshot: Option<usize>,
     busy: bool,
+    on_desktop: bool,
     error: String,
     notice: String,
     logs: String,
@@ -202,6 +203,10 @@ impl Recovery {
             dark: themes.theme().mode() == enzui_theme::EnzThemeMode::Dark,
             themes: Some(themes),
             demo,
+            on_desktop: opened_on_desktop(
+                std::env::var_os("ENZUI_DESKTOP_SESSION").as_deref(),
+                backup_page::recovery_environment(),
+            ),
             pending_confirmation: !demo
                 && std::fs::read_to_string("/run/enzimos-recovery-needed")
                     .unwrap_or_default()
@@ -322,6 +327,9 @@ impl Recovery {
             Msg::Manager(event) => return self.manager_update(event),
             Msg::Window(WindowCommand::Close) => {
                 if !self.busy && !self.backup.busy() {
+                    if self.on_desktop {
+                        return self.chrome.run_command(WindowCommand::Close);
+                    }
                     if self.page != Page::Power {
                         self.power_return = self.page;
                     }
@@ -838,6 +846,11 @@ fn snapshot_label(choice: &Value) -> String {
         Some(n) => crate::i18n::format(crate::i18n::localizer(), numbered, &[("n", &n)]),
         None => crate::i18n::label(label).into(),
     }
+}
+/// Only the desktop launcher marks its session. A recovery session has nothing behind this
+/// window, so Close must keep offering the power options there.
+fn opened_on_desktop(session: Option<&std::ffi::OsStr>, recovery_environment: bool) -> bool {
+    !recovery_environment && session.is_some_and(|session| session == "installed")
 }
 fn window_settings() -> iced::window::Settings {
     let identity = DesktopApplicationIdentity::new("dev.enzim.Recovery").unwrap();

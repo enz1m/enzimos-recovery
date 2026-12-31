@@ -27,8 +27,25 @@ fn home_actions_require_authentication() {
     assert!(s.terminal_after_auth);
 }
 #[test]
+fn close_leaves_only_the_desktop_window_and_never_a_running_task() {
+    let installed = Some(std::ffi::OsStr::new("installed"));
+    assert!(opened_on_desktop(installed, false));
+    assert!(!opened_on_desktop(installed, true));
+    assert!(!opened_on_desktop(None, false));
+    let (mut s, _) = Recovery::new(true);
+    s.on_desktop = true;
+    let window = iced::window::Id::unique();
+    let _ = s.update(Msg::WindowState(ShellWindowEvent::Opened(window)));
+    s.busy = true;
+    assert_eq!(s.update(Msg::Window(WindowCommand::Close)).units(), 0);
+    s.busy = false;
+    assert!(s.update(Msg::Window(WindowCommand::Close)).units() > 0);
+    assert_eq!(s.page, Page::Home);
+}
+#[test]
 fn no_implicit_restore_or_copy() {
     let (mut s, _) = Recovery::new(true);
+    s.on_desktop = false;
     s.busy = false;
     let _ = s.update(Msg::Restore);
     let _ = s.update(Msg::Copy);
