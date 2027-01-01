@@ -46,6 +46,10 @@ Shared desktop themes apply through enzUI. Translations live in
 [`assets/locales/`](assets/locales/). See [CONTRIBUTING.md](CONTRIBUTING.md) for
 native workflow checks.
 
+## Community
+
+Questions, ideas or something to show? Join the [enzimOS forum](https://forum.enzim.dev).
+
 ## License
 
 [MIT](LICENSE)
